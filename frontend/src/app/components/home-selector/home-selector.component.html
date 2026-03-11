@@ -1,0 +1,46 @@
+<div class="intro-overlay" aria-hidden="true">
+  <img src="/svg/LOGO-Versions_1Ink_WHITE.svg" class="intro-logo" alt="">
+</div>
+
+<div class="home-wrap">
+  <div class="home-header">
+    <img src="/svg/LOGO-Versions_1Ink_WHITE.svg" class="home-logo" alt="Innovattek">
+    <h1 class="home-title">INNOVATTEK 2026</h1>
+    <p class="home-subtitle">Seleccioná cómo querés participar</p>
+  </div>
+
+  <div class="cards">
+    <button class="survey-card card-classifier" (click)="selected.emit('classifier')">
+      <div class="card-icon">🧭</div>
+      <div class="card-info">
+        <div class="card-name">Clasificador de perfil</div>
+        <div class="card-desc">Descubrí tu perfil tecnológico y encontrá el stand ideal para vos</div>
+      </div>
+      <svg class="card-arrow" width="20" height="20" viewBox="0 0 20 20" fill="none">
+        <path d="M4 10h12M12 5l5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </button>
+
+    <button class="survey-card card-satisfaction" (click)="selected.emit('satisfaction')">
+      <div class="card-icon">⭐</div>
+      <div class="card-info">
+        <div class="card-name">Encuesta de satisfacción</div>
+        <div class="card-desc">Compartí tu experiencia en INNOVATTEK y ayudanos a crecer</div>
+      </div>
+      <svg class="card-arrow" width="20" height="20" viewBox="0 0 20 20" fill="none">
+        <path d="M4 10h12M12 5l5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </button>
+
+    <button class="survey-card card-marketplace" (click)="selected.emit('marketplace')">
+      <div class="card-icon">🚀</div>
+      <div class="card-info">
+        <div class="card-name">Marketplace</div>
+        <div class="card-desc">Explorá las aplicaciones de IA que están revolucionando la industria</div>
+      </div>
+      <svg class="card-arrow" width="20" height="20" viewBox="0 0 20 20" fill="none">
+        <path d="M4 10h12M12 5l5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </button>
+  </div>
+</div>

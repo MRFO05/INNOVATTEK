@@ -1,0 +1,54 @@
+<div class="marketplace-container">
+  <!-- Header -->
+  <header class="marketplace-header">
+    <h1>🚀 Marketplace INNOVATTEK</h1>
+    <p>Descubre las aplicaciones de IA que están revolucionando la industria</p>
+  </header>
+
+  <!-- Filtros de categoría -->
+  <div class="category-filters">
+    <button
+      *ngFor="let category of categories"
+      [class.active]="selectedCategory === category"
+      [style.background]="selectedCategory === category && category !== 'all' ? getCategoryColor(category) : null"
+      [style.border-color]="selectedCategory === category && category !== 'all' ? getCategoryColor(category) : null"
+      [style.box-shadow]="selectedCategory === category && category !== 'all' ? '0 4px 12px rgba(' + hexToRgb(getCategoryColor(category)) + ', 0.3)' : null"
+      (click)="filterByCategory(category)"
+      class="category-btn">
+      <span *ngIf="category !== 'all'">{{ getCategoryIcon(category) }}</span>
+      {{ category === 'all' ? 'Todas' : category }}
+    </button>
+  </div>
+
+  <!-- Loading state -->
+  <div *ngIf="loading" class="loading-container">
+    <div class="spinner"></div>
+    <p>Cargando aplicaciones...</p>
+  </div>
+
+  <!-- Error state -->
+  <div *ngIf="error" class="error-container">
+    <div class="error-message">
+      <span class="error-icon">⚠️</span>
+      <p>{{ error }}</p>
+      <button (click)="loadApps()" class="retry-btn">Reintentar</button>
+    </div>
+  </div>
+
+  <!-- Grid de aplicaciones -->
+  <div *ngIf="!loading && !error" class="apps-grid">
+    <app-app-card
+      *ngFor="let app of filteredApps; trackBy: trackByAppId"
+      [app]="app">
+    </app-app-card>
+  </div>
+
+  <!-- Empty state -->
+  <div *ngIf="!loading && !error && filteredApps.length === 0" class="empty-container">
+    <div class="empty-message">
+      <span class="empty-icon">📱</span>
+      <h3>No hay aplicaciones disponibles</h3>
+      <p>No se encontraron aplicaciones en esta categoría.</p>
+    </div>
+  </div>
+</div>

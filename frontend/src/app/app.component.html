@@ -1,0 +1,127 @@
+    <div class="app-shell">
+      <main class="app-main">
+        <!-- Home selector -->
+        <app-home-selector
+          *ngIf="step === 'home'"
+          (selected)="onModeSelected($event)"
+        />
+
+        <!-- Classifier: client form -->
+        <app-client-form
+          *ngIf="step === 'client-form'"
+          [mode]="'classifier'"
+          (formSubmitted)="onClientFormSubmit($event)"
+          (back)="step = 'home'"
+        />
+
+        <!-- Classifier: questions -->
+        <app-questionnaire
+          *ngIf="step === 'questionnaire'"
+          [config]="config"
+          (completed)="onQuestionnaireComplete($event)"
+          (back)="step = 'client-form'"
+        />
+
+        <!-- Classifier: saving -->
+        <div *ngIf="step === 'saving'" class="saving-state">
+          <div class="spinner"></div>
+          <p>Guardando resultados...</p>
+        </div>
+
+        <!-- Classifier: results -->
+        <app-results
+          *ngIf="step === 'results'"
+          [clientData]="clientData!"
+          [scores]="scores!"
+          [result]="result!"
+          [config]="config"
+          (restart)="onRestart()"
+        />
+
+        <!-- Satisfaction: confirm identity -->
+        <div *ngIf="step === 'sat-confirm'" class="sat-confirm-card">
+          <div class="sat-confirm-icon">👋</div>
+          <h2 class="sat-confirm-title">¡Hola, {{ clientData?.nombre }}!</h2>
+          <p class="sat-confirm-sub">Vamos a comenzar la encuesta de satisfacción.</p>
+          <p class="sat-confirm-meta" *ngIf="clientData?.empresa">
+            {{ clientData?.cargo ? clientData?.cargo + ' · ' : '' }}{{ clientData?.empresa }}
+          </p>
+          <button class="sat-confirm-btn" (click)="onSatConfirm()">
+            Comenzar encuesta
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+              <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <button class="sat-confirm-not-me" (click)="onSatNotMe()">
+            ¿No eres {{ clientData?.nombre }}? Da clic aquí
+          </button>
+        </div>
+
+        <!-- Satisfaction: client form -->
+        <app-client-form
+          *ngIf="step === 'sat-form'"
+          [mode]="'satisfaction'"
+          (formSubmitted)="onSatClientFormSubmit($event)"
+          (back)="step = 'home'"
+        />
+
+        <!-- Satisfaction: questions -->
+        <app-satisfaction-questionnaire
+          *ngIf="step === 'sat-questions'"
+          [config]="satisfactionConfig"
+          (completed)="onSatisfactionComplete($event)"
+          (back)="step = 'home'"
+        />
+
+        <!-- Satisfaction: saving -->
+        <div *ngIf="step === 'sat-saving'" class="saving-state">
+          <div class="spinner"></div>
+          <p>Guardando respuestas...</p>
+        </div>
+
+        <!-- Satisfaction: result -->
+        <app-satisfaction-result
+          *ngIf="step === 'sat-result'"
+          (restart)="onRestart()"
+        />
+
+        <!-- Marketplace -->
+        <app-marketplace *ngIf="step === 'marketplace'" />
+
+        <!-- Staff panel -->
+        <app-stand-session *ngIf="step === 'stand-session'" />
+      </main>
+
+      <footer class="app-footer">
+        <div class="footer-inner">
+          <div class="brand">
+            <div class="logo-wrap">
+              <img src="/svg/LOGO-Versions_1Ink_WHITE.svg" class="logo-img" alt="Innovattek">
+            </div>
+            <div class="brand-copy">
+              <span class="brand-tag">INNOVATTEK 2026</span>
+              <span class="brand-sub">Clasificador de Stand</span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            class="footer-btn"
+            *ngIf="step !== 'stand-session' && step !== 'marketplace'"
+            (click)="openStandSession()"
+          >
+            Panel de Stands
+          </button>
+
+          <button
+            type="button"
+            class="footer-btn"
+            *ngIf="step === 'stand-session' || step === 'marketplace'"
+            (click)="backToFlow()"
+          >
+            Volver al inicio
+          </button>
+        </div>
+      </footer>
+    </div>
+

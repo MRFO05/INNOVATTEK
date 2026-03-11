@@ -1,0 +1,26 @@
+<div class="results-card">
+  <!-- Hero -->
+  <div class="result-hero" [style.background]="resolvedStand.gradient">
+    <div class="result-icon">{{ resolvedStand.icon }}</div>
+    <div class="result-label">Tu perfil es</div>
+    <h1 class="result-title">{{ resolvedStand.name }}</h1>
+  </div>
+
+  <!-- Body -->
+  <div class="result-body">
+    <div class="client-greeting">
+      Hola, <strong>{{ clientData.nombre }}</strong>
+    </div>
+
+    <div class="stand-cta">
+      <p class="stand-cta-text">Por favor dirígete al</p>
+      <div class="stand-badge-big" [style.background]="resolvedStand.color">
+        {{ resolvedStand.label }}
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn-restart" (click)="restart.emit()">Nueva encuesta</button>
+    </div>
+  </div>
+</div>

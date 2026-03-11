@@ -1,0 +1,761 @@
+<div class="session-shell">
+
+  <!-- ── VERIFICANDO AUTH ───────────────────────────────────────────── -->
+  <div class="auth-checking" *ngIf="checkingAuth">
+    <div class="spinner"></div>
+    <p>Verificando sesión...</p>
+  </div>
+
+  <!-- ── LOGIN ─────────────────────────────────────────────────────── -->
+  <div class="session-card" *ngIf="!checkingAuth && !sessionUser">
+    <div class="login-header">
+      <div class="login-icon">🏢</div>
+      <h2>Panel de Stands</h2>
+      <p>Ingresa con tu cuenta para acceder al panel según tu rol.</p>
+    </div>
+
+    <ng-container *ngIf="!forgotMode">
+      <div class="login-form">
+        <div class="field-group-login">
+          <label>Email</label>
+          <input type="email" [(ngModel)]="email" placeholder="tu@email.com" (keyup.enter)="signIn()" />
+        </div>
+        <div class="field-group-login">
+          <label>Contraseña</label>
+          <input type="password" [(ngModel)]="password" placeholder="••••••••" (keyup.enter)="signIn()" />
+        </div>
+        <button type="button" class="btn-primary btn-full" (click)="signIn()" [disabled]="loading">
+          {{ loading ? 'Ingresando...' : 'Ingresar al panel' }}
+        </button>
+      </div>
+      <div class="login-footer">
+        <button type="button" class="forgot-link" (click)="toggleForgot()">¿Olvidaste tu contraseña?</button>
+      </div>
+    </ng-container>
+
+    <ng-container *ngIf="forgotMode">
+      <div class="forgot-box">
+        <p class="muted">Ingresa tu email y el administrador recibirá una notificación para ayudarte.</p>
+        <ng-container *ngIf="!forgotSent">
+          <div class="field-group-login">
+            <label>Tu email</label>
+            <input type="email" [(ngModel)]="forgotEmail" placeholder="tu@email.com" />
+          </div>
+          <button type="button" class="btn-primary btn-full" (click)="submitForgotPassword()" [disabled]="sendingForgot">
+            {{ sendingForgot ? 'Enviando...' : 'Solicitar reset de contraseña' }}
+          </button>
+          <p class="error" *ngIf="forgotError">{{ forgotError }}</p>
+        </ng-container>
+        <div class="success-box" *ngIf="forgotSent">
+          <span>✓</span> Solicitud enviada. El administrador te contactará pronto.
+        </div>
+        <button type="button" class="forgot-link mt-12" (click)="toggleForgot()">← Volver al login</button>
+      </div>
+    </ng-container>
+
+    <p class="error" *ngIf="authError">{{ authError }}</p>
+  </div>
+
+  <!-- ── CAMBIO DE CONTRASEÑA OBLIGATORIO ─────────────────────────── -->
+  <div class="session-card change-password-screen" *ngIf="!checkingAuth && sessionUser && mustChangePassword">
+    <div class="login-icon">🔐</div>
+    <h2>Establece tu contraseña</h2>
+    <p>Es tu primer acceso o tu contraseña fue reseteada. Debes definir una nueva para continuar.</p>
+    <div class="change-pass-form">
+      <div class="field-group-login">
+        <label>Nueva contraseña</label>
+        <input type="password" [(ngModel)]="newPassword" placeholder="Mínimo 6 caracteres" />
+      </div>
+      <div class="field-group-login">
+        <label>Confirmar contraseña</label>
+        <input type="password" [(ngModel)]="confirmPassword" placeholder="Repetí la contraseña" (keyup.enter)="doChangePassword()" />
+      </div>
+      <button type="button" class="btn-primary btn-full" (click)="doChangePassword()" [disabled]="changingPassword">
+        {{ changingPassword ? 'Guardando...' : 'Guardar contraseña y continuar' }}
+      </button>
+    </div>
+    <p class="error" *ngIf="changePasswordError">{{ changePasswordError }}</p>
+    <div class="login-footer mt-12">
+      <button type="button" class="forgot-link" (click)="signOut()">Cerrar sesión</button>
+    </div>
+  </div>
+
+  <!-- ── PANEL PRINCIPAL ───────────────────────────────────────────── -->
+  <div class="session-board" *ngIf="!checkingAuth && sessionUser && !mustChangePassword">
+
+    <!-- TOPBAR -->
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="topbar-avatar">{{ (sessionUser.displayName || sessionUser.email)[0].toUpperCase() }}</div>
+        <div class="topbar-info">
+          <span class="topbar-name">{{ sessionUser.displayName || sessionUser.email }}</span>
+          <div class="topbar-meta">
+            <span class="role-badge role-{{ sessionUser.role }}">{{ sessionUser.role }}</span>
+            <span class="stand-tag" *ngIf="sessionUser.role === 'advisor'">Stand {{ sessionUser.stand }}</span>
+          </div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="btn-icon" title="Actualizar" (click)="loadSurveys(); loadResetRequests()">↻ Actualizar</button>
+        <button type="button" class="btn-icon btn-icon-danger" (click)="signOut()">Cerrar sesión</button>
+      </div>
+    </div>
+
+    <!-- TABS -->
+    <div class="tabs">
+      <button type="button" class="tab-btn" [class.active]="activeTab === 'clientes'" (click)="activeTab = 'clientes'">
+        <span class="tab-icon">👥</span> Clientes
+        <span class="tab-badge" *ngIf="pendingSurveysCount > 0">{{ pendingSurveysCount }}</span>
+      </button>
+      <button type="button" class="tab-btn" *ngIf="canManageStaff" [class.active]="activeTab === 'usuarios'" (click)="activeTab = 'usuarios'">
+        <span class="tab-icon">🛠</span> Usuarios
+      </button>
+      <button type="button" class="tab-btn" *ngIf="canManageStaff" [class.active]="activeTab === 'solicitudes'" (click)="activeTab = 'solicitudes'">
+        <span class="tab-icon">🔔</span> Solicitudes
+        <span class="tab-badge tab-badge-red" *ngIf="pendingRequestsCount > 0">{{ pendingRequestsCount }}</span>
+      </button>
+      <button type="button" class="tab-btn" *ngIf="canManageStaff" [class.active]="activeTab === 'satisfaccion'" (click)="activeTab = 'satisfaccion'; loadSatisfactionSurveys()">
+        <span class="tab-icon">⭐</span> Satisfacción
+      </button>
+      <button type="button" class="tab-btn" *ngIf="canEditConfig" [class.active]="activeTab === 'configuracion'" (click)="activeTab = 'configuracion'">
+        <span class="tab-icon">⚙️</span> Configuración
+      </button>
+    </div>
+
+    <!-- ══ TAB: CLIENTES ══════════════════════════════════════════════ -->
+    <div *ngIf="activeTab === 'clientes'" class="tab-content">
+
+      <!-- STATS POR STAND -->
+      <div class="queue-grid" *ngIf="!isAdvisor">
+        <div class="queue-card" *ngFor="let q of queueByStand">
+          <div class="queue-stand-label">{{ q.label }}</div>
+          <div class="queue-numbers">
+            <div class="queue-stat pending-stat">
+              <span class="queue-num">{{ q.pending }}</span>
+              <span class="queue-label">pendientes</span>
+            </div>
+            <div class="queue-divider"></div>
+            <div class="queue-stat attended-stat">
+              <span class="queue-num">{{ q.attended }}</span>
+              <span class="queue-label">atendidos</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FILTROS -->
+      <div class="filters-bar">
+        <div class="filter-group">
+          <button type="button" class="filter-btn" [class.active]="filter==='pending'" (click)="filter='pending'">Pendientes</button>
+          <button type="button" class="filter-btn" [class.active]="filter==='attended'" (click)="filter='attended'">Atendidos</button>
+          <button type="button" class="filter-btn" [class.active]="filter==='all'" (click)="filter='all'">Todos</button>
+        </div>
+        <div class="filter-selects">
+          <select [(ngModel)]="standFilter" *ngIf="sessionUser && (sessionUser.role === 'admin' || sessionUser.role === 'root')" class="filter-select">
+            <option value="all">Todos los stands</option>
+            <option *ngFor="let s of surveyConfig.stands" [value]="s['standKey'] || s.label.slice(-1)">{{ s.label }}</option>
+            <option [value]="surveyConfig.hybrid['standKey'] || 'D'">{{ surveyConfig.hybrid.label }}</option>
+          </select>
+          <select [(ngModel)]="countryFilter" *ngIf="sessionUser && (sessionUser.role === 'admin' || sessionUser.role === 'root')" class="filter-select">
+            <option value="all">Todos los países</option>
+            <option *ngFor="let c of countries" [value]="c">{{ c }}</option>
+          </select>
+          <select [(ngModel)]="industriaFilter" class="filter-select">
+            <option value="all">Todas las industrias</option>
+            <option *ngFor="let ind of industrias" [value]="ind">{{ ind }}</option>
+          </select>
+          <select [(ngModel)]="interesFilter" class="filter-select">
+            <option value="all">Todos los intereses</option>
+            <option *ngFor="let niv of nivelesInteres" [value]="niv">{{ niv }}</option>
+          </select>
+          <label class="toggle-deleted" *ngIf="sessionUser.role === 'root'">
+            <input type="checkbox" [checked]="showDeleted" (change)="toggleShowDeleted()" />
+            Ver eliminados
+          </label>
+        </div>
+      </div>
+
+      <!-- INFO DE FILTROS AUTOMÁTICOS -->
+      <div class="auto-filters-info" *ngIf="sessionUser && (sessionUser.role === 'advisor' || sessionUser.role === 'country-admin')">
+        <span class="filter-badge">
+          <span class="filter-icon">🔒</span>
+          Mostrando solo:
+          <strong *ngIf="sessionUser.country">{{ sessionUser.country }}</strong>
+          <strong *ngIf="sessionUser.role === 'advisor' && sessionUser.stand"> · Stand {{ sessionUser.stand }}</strong>
+        </span>
+      </div>
+
+      <!-- ACCIONES BULK -->
+      <div class="bulk-actions" *ngIf="canDeleteSurveys && filteredSurveys.length > 0">
+        <label class="select-all-label">
+          <input type="checkbox" [checked]="selectAll" (change)="toggleSelectAll()" />
+          Seleccionar todos
+        </label>
+        <div class="bulk-buttons">
+          <button type="button" class="btn-delete" [disabled]="selectedSurveyIds.size === 0" (click)="deleteSelected(false)">
+            Eliminar selección
+          </button>
+          <button type="button" class="btn-delete-hard" *ngIf="sessionUser.role === 'root'" [disabled]="selectedSurveyIds.size === 0" (click)="deleteSelected(true)">
+            Eliminar permanente
+          </button>
+          <button type="button" class="btn-delete" (click)="deleteAll(false)">Eliminar todos</button>
+          <button type="button" class="btn-delete-hard" *ngIf="sessionUser.role === 'root'" (click)="deleteAll(true)">
+            Borrado total
+          </button>
+        </div>
+      </div>
+
+      <p class="error" *ngIf="error">{{ error }}</p>
+      <p class="muted center-text" *ngIf="loading">Cargando registros...</p>
+      <p class="muted center-text" *ngIf="!loading && filteredSurveys.length === 0">Sin registros para mostrar.</p>
+
+      <!-- LISTA DE ENCUESTAS -->
+      <div class="rows" *ngIf="!loading">
+        <div class="row-card" *ngFor="let row of filteredSurveys"
+          [class.deleted-card]="row.deleted"
+          [class.in-attention-card]="isClaimedByMe(row)"
+          [class.locked-card]="isClaimedByOther(row)">
+
+          <!-- CARD HEADER -->
+          <div class="row-head">
+            <div class="row-head-left">
+              <input type="checkbox" *ngIf="canDeleteSurveys && !row.deleted" class="survey-checkbox"
+                [checked]="isSurveySelected(row.id)" (change)="toggleSurveySelection(row.id)" />
+              <div>
+                <h3>{{ row.clientData.nombre }}</h3>
+                <p class="row-company">{{ row.clientData.empresa }}
+                  <span *ngIf="row.clientData.cargo"> · {{ row.clientData.cargo }}</span>
+                </p>
+              </div>
+            </div>
+            <div class="row-head-right">
+              <span class="deleted-badge" *ngIf="row.deleted">Eliminado</span>
+              <span class="in-attention-badge" *ngIf="isClaimedByMe(row)">En atención (yo)</span>
+              <span class="locked-badge" *ngIf="isClaimedByOther(row)">En atención · {{ row.inAttentionByName }}</span>
+              <span class="status" [class.done]="row.attended" *ngIf="!row.deleted && !row.inAttention">
+                {{ row.attended ? 'Atendido' : 'Pendiente' }}
+              </span>
+            </div>
+          </div>
+
+          <!-- META -->
+          <div class="row-meta">
+            <span class="meta-chip">Perfil: <strong>{{ row.result }}</strong></span>
+            <span class="meta-chip stand-chip">Stand {{ row.stand || getStand(row.result) }}</span>
+            <span class="meta-chip industria-chip" *ngIf="row.industria">{{ row.industria }}</span>
+            <span class="meta-chip interes-chip interes-{{ row.nivelInteres | lowercase }}" *ngIf="row.nivelInteres">
+              Interés: {{ row.nivelInteres }}
+            </span>
+            <span class="meta-chip" *ngIf="row.clientData?.country">{{ row.clientData.country }}</span>
+            <span class="meta-chip date-chip">{{ createdAtLabel(row.createdAt) }}</span>
+          </div>
+
+          <!-- RESPUESTAS -->
+          <details class="answers-box">
+            <summary>Ver respuestas del cuestionario</summary>
+            <div class="answers-grid">
+              <div class="answer-item" *ngFor="let item of answerRows(row)">
+                <p class="q">{{ item.question }}</p>
+                <p class="a">{{ item.answer }}</p>
+              </div>
+            </div>
+          </details>
+
+          <!-- CLAIM BANNER (bloqueado por otro) -->
+          <div class="claim-banner claimed-other" *ngIf="isClaimedByOther(row)">
+            <span>🔒 En atención por <strong>{{ row.inAttentionByName }}</strong></span>
+            <button class="btn-release" *ngIf="canManageStaff" [disabled]="claimingId === row.id" (click)="claimSurvey(row, false)">
+              Liberar (admin)
+            </button>
+          </div>
+
+          <!-- ACCIONES (solo si no está eliminado) -->
+          <ng-container *ngIf="!row.deleted">
+
+            <!-- Botón iniciar atención -->
+            <button class="btn-claim" *ngIf="!row.inAttention && !row.attended"
+              [disabled]="claimingId === row.id" (click)="claimSurvey(row, true)">
+              ▶ Iniciar atención
+            </button>
+
+            <!-- Contenido de atención (visible si reclamo yo o soy admin/root) -->
+            <ng-container *ngIf="canInteract(row) && (isClaimedByMe(row) || !row.inAttention)">
+
+              <textarea [(ngModel)]="commentsDraft[row.id]"
+                [disabled]="isClaimedByOther(row)"
+                placeholder="Comentarios de atención (agenda, seguimiento, intereses del cliente)..."
+                rows="3"></textarea>
+
+              <div class="feedback-fields">
+                <div class="field-inline">
+                  <label>Industria</label>
+                  <select [(ngModel)]="industriaDraft[row.id]">
+                    <option value="">Sin definir</option>
+                    <option *ngFor="let ind of industrias" [value]="ind">{{ ind }}</option>
+                  </select>
+                </div>
+                <div class="field-inline">
+                  <label>Nivel de interés</label>
+                  <select [(ngModel)]="nivelInteresDraft[row.id]">
+                    <option value="">Sin definir</option>
+                    <option *ngFor="let niv of nivelesInteres" [value]="niv">{{ niv }}</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="row-actions">
+                <button type="button" class="btn-primary" [disabled]="savingId === row.id" (click)="markAttended(row, true)">
+                  ✓ Marcar atendido
+                </button>
+                <button type="button" class="btn-secondary" *ngIf="!isClaimedByMe(row)" [disabled]="savingId === row.id" (click)="markAttended(row, false)">
+                  Marcar pendiente
+                </button>
+                <button type="button" class="btn-delete" *ngIf="canDeleteSurveys"
+                  [disabled]="deletingIds.has(row.id)" (click)="deleteSingle(row, false)">
+                  Eliminar
+                </button>
+                <button type="button" class="btn-delete-hard" *ngIf="sessionUser.role === 'root'"
+                  [disabled]="deletingIds.has(row.id)" (click)="deleteSingle(row, true)">
+                  Borrar permanente
+                </button>
+              </div>
+            </ng-container>
+
+          </ng-container>
+
+          <p class="deleted-info" *ngIf="row.deleted">
+            Eliminado · {{ createdAtLabel(row.deletedAt) }}
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ TAB: USUARIOS ══════════════════════════════════════════════ -->
+    <div *ngIf="activeTab === 'usuarios' && canManageStaff" class="tab-content">
+      <div class="admin-sections">
+
+        <!-- CREAR USUARIO -->
+        <div class="admin-section">
+          <div class="section-header">
+            <span class="section-icon">➕</span>
+            <h3>Crear usuario nuevo</h3>
+          </div>
+          <div class="create-user-form">
+            <div class="field-inline">
+              <label>Email *</label>
+              <input type="email" [(ngModel)]="newUserEmail" placeholder="usuario@empresa.com" />
+            </div>
+            <div class="field-inline">
+              <label>Contraseña * (min. 6)</label>
+              <input type="password" [(ngModel)]="newUserPassword" placeholder="••••••••" />
+            </div>
+            <div class="field-inline">
+              <label>Nombre completo</label>
+              <input type="text" [(ngModel)]="newUserDisplayName" placeholder="Ej. Juan Pérez" />
+            </div>
+            <div class="field-inline">
+              <label>Rol</label>
+              <select [(ngModel)]="newUserRole">
+                <option *ngFor="let r of availableRolesForCreate" [value]="r">{{ r }}</option>
+              </select>
+            </div>
+            <div class="field-inline" *ngIf="needsCountryField">
+              <label>País</label>
+              <select [(ngModel)]="newUserCountry">
+                <option value="">Sin asignar</option>
+                <option *ngFor="let c of countries" [value]="c">{{ c }}</option>
+              </select>
+            </div>
+            <div class="field-inline">
+              <label>Stand</label>
+              <select [(ngModel)]="newUserStand" [disabled]="newUserRole !== 'advisor'">
+                <option *ngFor="let s of surveyConfig.stands" [value]="s['standKey'] || s.label.slice(-1)">{{ s.label }}</option>
+                <option [value]="surveyConfig.hybrid['standKey'] || 'D'">{{ surveyConfig.hybrid.label }}</option>
+              </select>
+            </div>
+            <button type="button" class="btn-primary btn-full" (click)="createUser()" [disabled]="creatingUser">
+              {{ creatingUser ? 'Creando...' : '➕ Crear usuario' }}
+            </button>
+          </div>
+          <div class="success-box" *ngIf="createUserSuccess">✓ {{ createUserSuccess }}</div>
+          <p class="error" *ngIf="createUserError">{{ createUserError }}</p>
+        </div>
+
+        <!-- ASIGNAR / EDITAR ROL -->
+        <div class="admin-section">
+          <div class="section-header">
+            <span class="section-icon">✏️</span>
+            <h3>{{ editingStaffUid ? 'Editando usuario' : 'Asignar rol a usuario existente' }}</h3>
+          </div>
+
+          <div class="editing-indicator" *ngIf="editingStaffUid">
+            ✏️ Editando: <strong>{{ editingStaffEmail }}</strong>
+            <button type="button" class="btn-cancel-edit" (click)="cancelEditStaff()">Cancelar</button>
+          </div>
+
+          <div class="assign-form">
+            <div class="field-inline" *ngIf="!editingStaffUid">
+              <label>Usuario Firebase</label>
+              <select [(ngModel)]="selectedUid">
+                <option value="">Selecciona un usuario</option>
+                <option *ngFor="let user of authUsers" [value]="user.uid">{{ user.email || user.uid }}</option>
+              </select>
+            </div>
+            <div class="field-inline">
+              <label>Rol</label>
+              <select [(ngModel)]="selectedRole">
+                <option value="advisor">advisor</option>
+                <option value="country-admin" *ngIf="sessionUser.role === 'root' || sessionUser.role === 'admin'">country-admin</option>
+                <option value="admin" *ngIf="sessionUser.role === 'root'">admin</option>
+                <option value="root" *ngIf="sessionUser.role === 'root'">root</option>
+              </select>
+            </div>
+            <div class="field-inline" *ngIf="editNeedsCountryField">
+              <label>País</label>
+              <select [(ngModel)]="selectedCountry">
+                <option value="">Sin asignar</option>
+                <option *ngFor="let c of countries" [value]="c">{{ c }}</option>
+              </select>
+            </div>
+            <div class="field-inline">
+              <label>Stand</label>
+              <select [(ngModel)]="selectedStand" [disabled]="selectedRole !== 'advisor'">
+                <option *ngFor="let s of surveyConfig.stands" [value]="s['standKey'] || s.label.slice(-1)">{{ s.label }}</option>
+                <option [value]="surveyConfig.hybrid['standKey'] || 'D'">{{ surveyConfig.hybrid.label }}</option>
+              </select>
+            </div>
+            <button type="button" class="btn-primary btn-full" (click)="saveStaffAssignment()" [disabled]="loading || (!selectedUid && !editingStaffUid)">
+              {{ editingStaffUid ? '💾 Guardar cambios' : '✓ Asignar rol' }}
+            </button>
+          </div>
+
+          <!-- TABLA STAFF -->
+          <div class="staff-table staff-table-5col">
+            <div class="staff-row staff-head">
+              <span>Email</span><span>Rol</span><span>País</span><span>Stand</span><span></span>
+            </div>
+            <div class="staff-row" *ngFor="let staff of staffUsers">
+              <span class="staff-email">{{ staff.email || staff.uid }}</span>
+              <span class="role-badge role-{{ staff.role }}">{{ staff.role }}</span>
+              <span>{{ staff.country || '—' }}</span>
+              <span>{{ staff.stand || '—' }}</span>
+              <button class="btn-edit-staff" (click)="editStaff(staff)">Editar</button>
+            </div>
+          </div>
+
+          <p class="error" *ngIf="error">{{ error }}</p>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ══ TAB: SOLICITUDES ═══════════════════════════════════════════ -->
+    <div *ngIf="activeTab === 'solicitudes' && canManageStaff" class="tab-content">
+      <div class="solicitudes-header">
+        <h3>🔔 Solicitudes de reset de contraseña</h3>
+        <button type="button" class="btn-icon" (click)="loadResetRequests()">↻ Actualizar</button>
+      </div>
+      <p class="muted center-text" *ngIf="resetRequests.length === 0">No hay solicitudes pendientes.</p>
+
+      <div class="requests-list">
+        <div class="request-row" *ngFor="let req of resetRequests">
+          <div class="request-info">
+            <span class="request-email">{{ req.email }}</span>
+            <span class="request-date">{{ createdAtLabel(req.requestedAt) }}</span>
+            <span class="resolved-by" *ngIf="req.status === 'resolved'">Resuelto por {{ req.resolvedBy }}</span>
+          </div>
+          <div class="request-actions">
+            <span class="status-badge pending-badge" *ngIf="req.status === 'pending'">Pendiente</span>
+            <span class="status-badge resolved-badge" *ngIf="req.status === 'resolved'">Resuelto</span>
+            <button type="button" class="btn-primary" *ngIf="req.status === 'pending'"
+              [disabled]="resolvingId === req.id" (click)="resolveRequest(req.id)">
+              {{ resolvingId === req.id ? 'Guardando...' : 'Marcar resuelto' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ TAB: SATISFACCIÓN ════════════════════════════════════════════ -->
+    <div *ngIf="activeTab === 'satisfaccion' && canManageStaff" class="tab-content">
+      <div class="solicitudes-header">
+        <h3>⭐ Encuestas de satisfacción</h3>
+        <button type="button" class="btn-icon" (click)="loadSatisfactionSurveys()">↻ Actualizar</button>
+      </div>
+      <p class="muted center-text" *ngIf="loadingSatisfaction">Cargando...</p>
+      <p class="muted center-text" *ngIf="!loadingSatisfaction && satisfactionSurveys.length === 0">Sin registros.</p>
+
+      <div class="rows" *ngIf="!loadingSatisfaction && satisfactionSurveys.length > 0">
+        <div class="row-card" *ngFor="let sat of satisfactionSurveys">
+          <div class="row-head">
+            <div class="row-head-left">
+              <div>
+                <h3>{{ sat.clientData.nombre }}</h3>
+                <p class="row-company">{{ sat.clientData.empresa }}
+                  <span *ngIf="sat.clientData.cargo"> · {{ sat.clientData.cargo }}</span>
+                </p>
+              </div>
+            </div>
+            <div class="row-head-right">
+              <span class="meta-chip" *ngIf="sat.clientData.country">{{ sat.clientData.country }}</span>
+              <span class="meta-chip date-chip">{{ createdAtLabel(sat.submittedAt) }}</span>
+            </div>
+          </div>
+          <div class="answers-grid sat-answers">
+            <div class="answer-item" *ngFor="let q of satisfactionConfig.questions">
+              <p class="q">{{ q.title }}</p>
+              <p class="a">{{ satAnswerLabel(sat, q.id) }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ TAB: CONFIGURACIÓN ═══════════════════════════════════════════ -->
+    <div *ngIf="activeTab === 'configuracion' && canEditConfig" class="tab-content">
+
+      <!-- Sub-tabs -->
+      <div class="config-subtabs">
+        <button type="button" class="config-subtab-btn" [class.active]="configSubTab === 'classifier'" (click)="configSubTab = 'classifier'">
+          🧭 Clasificador
+        </button>
+        <button type="button" class="config-subtab-btn" [class.active]="configSubTab === 'satisfaction'" (click)="configSubTab = 'satisfaction'">
+          ⭐ Satisfacción
+        </button>
+      </div>
+
+      <!-- Sub-tab: Clasificador -->
+      <ng-container *ngIf="configSubTab === 'classifier'">
+      <div class="config-header">
+        <h3>⚙️ Configuración del clasificador</h3>
+        <div class="config-header-actions">
+          <button type="button" class="btn-secondary" (click)="resetConfigDraft()">Descartar cambios</button>
+          <button type="button" class="btn-primary" [disabled]="savingConfig" (click)="saveConfig()">
+            {{ savingConfig ? 'Guardando...' : 'Guardar configuración' }}
+          </button>
+        </div>
+      </div>
+      <p class="config-success" *ngIf="configSuccess">{{ configSuccess }}</p>
+      <p class="config-error" *ngIf="configError">{{ configError }}</p>
+
+      <!-- STANDS -->
+      <div class="config-section">
+        <div class="config-section-head">
+          <h4>Stands / Arquetipos</h4>
+          <button type="button" class="btn-add" (click)="addStand()">+ Agregar stand</button>
+        </div>
+
+        <div class="stands-grid">
+          <div class="stand-editor" *ngFor="let stand of configDraft.stands; let si = index">
+            <div class="stand-editor-preview" [style.background]="stand.gradient">
+              <span class="stand-icon-lg">{{ stand.icon }}</span>
+            </div>
+            <div class="stand-editor-fields">
+              <div class="field-row">
+                <label>Ícono</label>
+                <input type="text" [(ngModel)]="configDraft.stands[si].icon" maxlength="4" class="input-sm input-icon">
+                <label>Color</label>
+                <input type="color" [(ngModel)]="configDraft.stands[si].color" class="input-color">
+              </div>
+              <div class="field-row">
+                <label>Etiqueta (ej. Stand A)</label>
+                <input type="text" [(ngModel)]="configDraft.stands[si].label" class="input-field">
+              </div>
+              <div class="field-row">
+                <label>Nombre del arquetipo</label>
+                <input type="text" [(ngModel)]="configDraft.stands[si].name" class="input-field">
+              </div>
+              <div class="field-row">
+                <label>Clave para advisors</label>
+                <input type="text" [(ngModel)]="configDraft.stands[si]['standKey']" class="input-sm" maxlength="4" placeholder="A">
+              </div>
+              <div class="field-row">
+                <label>Gradiente CSS</label>
+                <input type="text" [(ngModel)]="configDraft.stands[si].gradient" class="input-field input-mono">
+              </div>
+            </div>
+            <button type="button" class="btn-remove-stand" (click)="removeStand(si)" title="Eliminar stand">✕</button>
+          </div>
+        </div>
+
+        <!-- Híbrido -->
+        <div class="hybrid-editor">
+          <h5>Resultado Híbrido (empate)</h5>
+          <div class="stand-editor-fields">
+            <div class="field-row">
+              <label>Ícono</label>
+              <input type="text" [(ngModel)]="configDraft.hybrid.icon" maxlength="4" class="input-sm input-icon">
+              <label>Color</label>
+              <input type="color" [(ngModel)]="configDraft.hybrid.color" class="input-color">
+            </div>
+            <div class="field-row">
+              <label>Etiqueta (ej. Stand D)</label>
+              <input type="text" [(ngModel)]="configDraft.hybrid.label" class="input-field">
+            </div>
+            <div class="field-row">
+              <label>Nombre</label>
+              <input type="text" [(ngModel)]="configDraft.hybrid.name" class="input-field">
+            </div>
+            <div class="field-row">
+              <label>Gradiente CSS</label>
+              <input type="text" [(ngModel)]="configDraft.hybrid.gradient" class="input-field input-mono">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PREGUNTAS -->
+      <div class="config-section">
+        <div class="config-section-head">
+          <h4>Preguntas</h4>
+          <button type="button" class="btn-add" (click)="addQuestion()">+ Agregar pregunta</button>
+        </div>
+
+        <div class="questions-list">
+          <div class="question-editor" *ngFor="let q of configDraft.questions; let qi = index">
+
+            <!-- Header colapsable -->
+            <div class="question-editor-head" (click)="toggleQuestion(qi)">
+              <span class="q-num">P{{ qi + 1 }}</span>
+              <span class="q-title-preview">{{ q.title || 'Sin título' }}</span>
+              <span class="q-chevron">{{ expandedQuestionIdx === qi ? '▲' : '▼' }}</span>
+              <button type="button" class="btn-remove-q" (click)="removeQuestion(qi); $event.stopPropagation()">✕</button>
+            </div>
+
+            <!-- Body expandible -->
+            <div class="question-editor-body" *ngIf="expandedQuestionIdx === qi">
+              <div class="field-row">
+                <label>Título</label>
+                <input type="text" [(ngModel)]="configDraft.questions[qi].title" class="input-field">
+              </div>
+              <div class="field-row">
+                <label>Subtítulo / pregunta</label>
+                <input type="text" [(ngModel)]="configDraft.questions[qi].subtitle" class="input-field">
+              </div>
+
+              <!-- Opciones -->
+              <div class="options-editor">
+                <div class="options-editor-head">
+                  <span class="col-key">Opción</span>
+                  <span class="col-text">Texto</span>
+                  <span class="col-scores">Puntos por stand</span>
+                  <span class="col-del"></span>
+                </div>
+                <div class="option-row" *ngFor="let opt of q.options; let oi = index">
+                  <span class="col-key opt-key">{{ opt.key }}</span>
+                  <input type="text" class="col-text input-field" [(ngModel)]="configDraft.questions[qi].options[oi].text" placeholder="Texto de la opción">
+                  <div class="col-scores scores-row">
+                    <div class="score-chip" *ngFor="let stand of configDraft.stands">
+                      <span class="score-chip-label" [style.color]="stand.color">{{ stand.label }}</span>
+                      <input type="number" min="0" max="99"
+                        class="input-score"
+                        [value]="getOptionScore(opt, stand.id)"
+                        (change)="setOptionScore(qi, oi, stand.id, $any($event.target).value)">
+                    </div>
+                  </div>
+                  <button type="button" class="col-del btn-remove-opt" (click)="removeOption(qi, oi)" *ngIf="q.options.length > 2">✕</button>
+                </div>
+                <button type="button" class="btn-add-opt" (click)="addOption(qi)">+ Opción</button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+      </ng-container>
+
+      <!-- Sub-tab: Satisfacción -->
+      <ng-container *ngIf="configSubTab === 'satisfaction'">
+      <div class="config-header">
+        <h3>⭐ Configuración encuesta de satisfacción</h3>
+        <div class="config-header-actions">
+          <button type="button" class="btn-secondary" (click)="resetSatisfactionConfigDraft()">Descartar cambios</button>
+          <button type="button" class="btn-primary" [disabled]="savingSatisfactionConfig" (click)="saveSatisfactionConfig()">
+            {{ savingSatisfactionConfig ? 'Guardando...' : 'Guardar configuración' }}
+          </button>
+        </div>
+      </div>
+      <p class="config-success" *ngIf="satisfactionConfigSuccess">{{ satisfactionConfigSuccess }}</p>
+      <p class="config-error" *ngIf="satisfactionConfigError">{{ satisfactionConfigError }}</p>
+
+      <div class="config-section">
+        <div class="config-section-head">
+          <h4>Preguntas</h4>
+          <button type="button" class="btn-add" (click)="addSatQuestion()">+ Agregar pregunta</button>
+        </div>
+
+        <div class="questions-list">
+          <div class="question-editor" *ngFor="let q of satisfactionConfigDraft.questions; let qi = index">
+            <div class="question-editor-head" (click)="toggleSatQuestion(qi)">
+              <span class="q-num">P{{ qi + 1 }}</span>
+              <span class="q-title-preview">{{ q.title || 'Sin título' }} <span class="type-badge">{{ q.type }}</span></span>
+              <span class="q-chevron">{{ expandedSatQuestionIdx === qi ? '▲' : '▼' }}</span>
+              <button type="button" class="btn-remove-q" (click)="removeSatQuestion(qi); $event.stopPropagation()">✕</button>
+            </div>
+
+            <div class="question-editor-body" *ngIf="expandedSatQuestionIdx === qi">
+              <div class="field-row">
+                <label>Tipo</label>
+                <select [(ngModel)]="satisfactionConfigDraft.questions[qi].type" class="input-sm">
+                  <option value="scale">scale (escala numérica)</option>
+                  <option value="single">single (opción única)</option>
+                  <option value="text">text (respuesta libre)</option>
+                </select>
+              </div>
+              <div class="field-row">
+                <label>Título / Pregunta</label>
+                <input type="text" [(ngModel)]="satisfactionConfigDraft.questions[qi].title" class="input-field">
+              </div>
+              <div class="field-row">
+                <label>Subtítulo (opcional)</label>
+                <input type="text" [(ngModel)]="satisfactionConfigDraft.questions[qi].subtitle" class="input-field">
+              </div>
+
+              <!-- Scale fields -->
+              <ng-container *ngIf="q.type === 'scale'">
+                <div class="field-row">
+                  <label>Mínimo</label>
+                  <input type="number" [(ngModel)]="satisfactionConfigDraft.questions[qi].scaleMin" class="input-sm">
+                  <label>Máximo</label>
+                  <input type="number" [(ngModel)]="satisfactionConfigDraft.questions[qi].scaleMax" class="input-sm">
+                </div>
+                <div class="field-row">
+                  <label>Etiqueta mínimo</label>
+                  <input type="text" [(ngModel)]="satisfactionConfigDraft.questions[qi].scaleMinLabel" class="input-field">
+                </div>
+                <div class="field-row">
+                  <label>Etiqueta máximo</label>
+                  <input type="text" [(ngModel)]="satisfactionConfigDraft.questions[qi].scaleMaxLabel" class="input-field">
+                </div>
+              </ng-container>
+
+              <!-- Single choice options -->
+              <ng-container *ngIf="q.type === 'single'">
+                <div class="options-editor">
+                  <div class="options-editor-head">
+                    <span class="col-key">Clave</span>
+                    <span class="col-text">Texto</span>
+                    <span class="col-del"></span>
+                  </div>
+                  <div class="option-row" *ngFor="let opt of q.options; let oi = index">
+                    <span class="col-key opt-key">{{ opt.key }}</span>
+                    <input type="text" class="col-text input-field"
+                      [(ngModel)]="satisfactionConfigDraft.questions[qi].options![oi].text"
+                      placeholder="Texto de la opción">
+                    <button type="button" class="col-del btn-remove-opt"
+                      (click)="removeSatOption(qi, oi)"
+                      *ngIf="q.options && q.options.length > 2">✕</button>
+                  </div>
+                  <button type="button" class="btn-add-opt" (click)="addSatOption(qi)">+ Opción</button>
+                </div>
+              </ng-container>
+            </div>
+          </div>
+        </div>
+      </div>
+      </ng-container>
+
+    </div>
+
+  </div>
+</div>

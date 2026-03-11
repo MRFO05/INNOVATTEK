@@ -1,0 +1,58 @@
+<div class="app-card" *ngIf="app">
+  <!-- Header con nombre y categoría -->
+  <div class="card-header">
+    <h3 class="app-name">{{ app.nombre }}</h3>
+    <span class="app-category" *ngIf="app.categoria">{{ app.categoria }}</span>
+  </div>
+
+  <!-- Descripción -->
+  <p class="app-description">{{ app.descripcion }}</p>
+
+  <!-- Tags -->
+  <div class="app-tags" *ngIf="app.tags && app.tags.length > 0">
+    <span class="tag" *ngFor="let tag of app.tags">{{ tag }}</span>
+  </div>
+
+  <!-- Video Section -->
+  <div class="video-section" *ngIf="hasVideo()">
+    <!-- Video Thumbnail/Embed -->
+    <div class="video-container" *ngIf="!showVideo" (click)="toggleVideo()">
+      <img
+        [src]="videoThumbnail"
+        [alt]="'Thumbnail de ' + app.nombre"
+        class="video-thumbnail"
+        (error)="$event.target.style.display='none'">
+      <div class="play-button" title="Reproducir video">
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <path d="M8 5v14l11-7z"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- YouTube Embed -->
+    <div class="video-embed" *ngIf="showVideo">
+      <iframe
+        [src]="videoEmbedUrl"
+        frameborder="0"
+        allowfullscreen
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+        class="youtube-iframe">
+      </iframe>
+      <button class="close-video" (click)="toggleVideo()" title="Cerrar video">
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Footer area with fixed height for alignment -->
+  <div class="card-footer">
+    <div class="demo-tag" *ngIf="hasDemo()" (click)="openDemo()">
+      <svg viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+      </svg>
+      Demo Available
+    </div>
+  </div>
+</div>

@@ -1,0 +1,179 @@
+/* ── Intro overlay ───────────────────────────────────────────────── */
+.intro-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #050508 0%, #12123a 100%);
+  animation: introOverlayExit 520ms ease 980ms forwards;
+  pointer-events: none;
+}
+
+.intro-logo {
+  width: clamp(220px, 42vw, 560px);
+  height: clamp(64px, 11vw, 140px);
+  object-fit: contain;
+  object-position: center;
+  opacity: 0;
+  transform: translateY(10px) scale(0.88);
+  filter: blur(3px);
+  animation: introLogoEnter 700ms cubic-bezier(0.16, 1, 0.3, 1) 100ms forwards;
+}
+
+@keyframes introLogoEnter {
+  from { opacity: 0; transform: translateY(10px) scale(0.88); filter: blur(3px); }
+  to   { opacity: 1; transform: translateY(0) scale(1);       filter: blur(0); }
+}
+
+@keyframes introOverlayExit {
+  to { opacity: 0; visibility: hidden; }
+}
+
+/* ── Home wrap ───────────────────────────────────────────────────── */
+.home-wrap {
+  width: 100%;
+  max-width: 460px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 36px;
+  opacity: 0;
+  transform: translateY(12px);
+  animation: fadeUp 500ms cubic-bezier(0.22, 1, 0.36, 1) 1050ms forwards;
+}
+
+.home-header {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.home-logo {
+  width: 200px;
+  height: 54px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 12px rgba(108,99,255,0.4));
+}
+
+.home-title {
+  color: #fff;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+  margin: 0;
+  text-shadow: 0 2px 20px rgba(108,99,255,0.3);
+}
+
+.home-subtitle {
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 14px;
+  margin: 0;
+  letter-spacing: 0.3px;
+}
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+}
+
+.survey-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius-lg);
+  padding: 20px 24px;
+  cursor: pointer;
+  text-align: left;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+  transition: transform 0.15s, box-shadow 0.15s;
+  position: relative;
+  overflow: hidden;
+}
+
+.survey-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 4px;
+  height: 100%;
+  border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+}
+
+.card-classifier::before { background: var(--color-accent); }
+.card-satisfaction::before { background: #F59E0B; }
+.card-marketplace::before { background: #667eea; }
+
+.survey-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.55);
+}
+
+.card-icon {
+  font-size: 32px;
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+}
+
+.card-classifier .card-icon { background: rgba(108, 99, 255, 0.12); }
+.card-satisfaction .card-icon { background: rgba(245, 158, 11, 0.12); }
+.card-marketplace .card-icon { background: rgba(102, 126, 234, 0.12); }
+
+.card-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.card-name {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.card-desc {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  line-height: 1.4;
+}
+
+.card-arrow {
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+  transition: transform 0.15s, color 0.15s;
+}
+
+.survey-card:hover .card-arrow {
+  transform: translateX(4px);
+  color: var(--color-accent);
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 480px) {
+  .survey-card { padding: 18px 18px; }
+  .home-title { font-size: 22px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-overlay { display: none; }
+  .home-wrap { opacity: 1; transform: none; animation: none; }
+}

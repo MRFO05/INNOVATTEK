@@ -1,0 +1,106 @@
+    <div class="form-card">
+      <div class="form-hero">
+        <div class="logo-wrap">
+          <img src="/svg/LOGO-Versions_1Ink_WHITE.svg" class="logo-img" alt="Innovattek">
+        </div>
+        <div class="hero-badge">{{ badgeText }}</div>
+        <h1 class="hero-title">INNOVATTEK 2026</h1>
+        <p class="hero-subtitle">{{ subtitleText }}</p>
+      </div>
+
+      <form (ngSubmit)="onSubmit()" #f="ngForm" class="form-body">
+        <h2 class="section-title">Datos del cliente</h2>
+
+        <div class="field-group">
+          <div class="field">
+            <label for="nombre">Nombre completo *</label>
+            <input
+              id="nombre"
+              name="nombre"
+              type="text"
+              [(ngModel)]="data.nombre"
+              required
+              placeholder="Ej. María García"
+              #nombre="ngModel"
+              [class.error]="nombre.invalid && nombre.touched"
+            />
+            <span class="field-error" *ngIf="nombre.invalid && nombre.touched">
+              Campo requerido
+            </span>
+          </div>
+
+          <div class="field">
+            <label for="empresa">Empresa *</label>
+            <input
+              id="empresa"
+              name="empresa"
+              type="text"
+              [(ngModel)]="data.empresa"
+              required
+              placeholder="Ej. TechCorp S.A."
+              #empresa="ngModel"
+              [class.error]="empresa.invalid && empresa.touched"
+            />
+            <span class="field-error" *ngIf="empresa.invalid && empresa.touched">
+              Campo requerido
+            </span>
+          </div>
+
+          <div class="field">
+            <label for="cargo">Cargo / Rol</label>
+            <input
+              id="cargo"
+              name="cargo"
+              type="text"
+              [(ngModel)]="data.cargo"
+              placeholder="Ej. CTO, Director de IT"
+            />
+          </div>
+
+          <div class="field">
+            <label for="email">Email</label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              [(ngModel)]="data.email"
+              placeholder="nombre@empresa.com"
+            />
+          </div>
+
+          <div class="field field-full">
+            <label for="country">País *</label>
+            <select
+              id="country"
+              name="country"
+              [(ngModel)]="data.country"
+              required
+              #country="ngModel"
+              [class.error]="country.invalid && country.touched"
+            >
+              <option value="">Seleccionar país</option>
+              <option *ngFor="let c of countries" [value]="c">{{ c }}</option>
+            </select>
+            <span class="field-error" *ngIf="country.invalid && country.touched">
+              Campo requerido
+            </span>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn-back" (click)="back.emit()">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+              <path d="M13 8H3M7 4L3 8l4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            Volver
+          </button>
+          <button type="submit" class="btn-primary" [disabled]="f.invalid">
+            {{ submitLabel }}
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+              <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </div>
+      </form>
+    </div>
+  

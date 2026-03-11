@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QR — Foundation Quick Classifier | Innovattek 2026</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #0A0A0A;
+      color: #fff;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .card {
+      background: #141414;
+      border: 1px solid #2a2a2a;
+      border-radius: 24px;
+      padding: 44px 40px 36px;
+      max-width: 380px;
+      width: 100%;
+      text-align: center;
+    }
+
+    /* ── Logo crop ──────────────────────────────────────────────
+       SVG canvas: 1920×1080
+       Logo zone: x≈1022-1750, y≈131-480 (628×349 px)
+       Scale to height 46px → 0.132
+       img-width: 1920×0.132 = 253px
+       top: -(131×0.132) = -17px
+       left: -(1022×0.132) = -135px
+       Visible width: 728×0.132 = 96px
+    ──────────────────────────────────────────────────────────── */
+    .logo-wrap {
+      width: 100px;
+      height: 46px;
+      overflow: hidden;
+      position: relative;
+      margin: 0 auto 28px;
+    }
+
+    .logo-img {
+      position: absolute;
+      width: 253px;
+      height: auto;
+      top: -17px;
+      left: -135px;
+    }
+
+    .qr-wrapper {
+      background: #fff;
+      border-radius: 16px;
+      padding: 18px;
+      display: inline-block;
+      margin-bottom: 22px;
+    }
+
+    .qr-wrapper img {
+      display: block;
+      width: 240px;
+      height: 240px;
+    }
+
+    .title {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: #666;
+      line-height: 1.6;
+      margin-bottom: 28px;
+    }
+
+    .print-btn {
+      display: inline-block;
+      background: none;
+      border: 1px solid #2a2a2a;
+      border-radius: 8px;
+      color: #555;
+      font-size: 13px;
+      font-family: 'Inter', sans-serif;
+      padding: 9px 24px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .print-btn:hover { border-color: #444; color: #aaa; }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      .card {
+        background: #fff;
+        border: none;
+        color: #000;
+        max-width: 100%;
+        padding: 20px;
+      }
+      .title { color: #000; }
+      .subtitle { color: #555; }
+      .print-btn { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo-wrap">
+      <img src="/svg/LOGO-Versions_1Ink_WHITE.svg" class="logo-img" alt="Innovattek">
+    </div>
+
+    <div class="qr-wrapper">
+      <img id="qr-img" src="" alt="QR Code">
+    </div>
+
+    <h1 class="title">Foundation Quick Classifier</h1>
+    <p class="subtitle">
+      Escaneá el código y respondé 5 preguntas<br>para descubrir tu perfil de transformación.
+    </p>
+
+    <button class="print-btn" onclick="window.print()">Imprimir / Guardar PDF</button>
+  </div>
+
+  <script>
+    // Point QR to the app root (works correctly once deployed to Firebase)
+    const appUrl = window.location.origin;
+    document.getElementById('qr-img').src =
+      'https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=0&data=' + appUrl;
+  </script>
+</body>
+</html>
